@@ -1,0 +1,122 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <title>内容+录入时间记录器</title>
+    <style>
+        body {font-family: Arial; max-width: 650px; margin: 50px auto; padding: 0 20px;}
+        .operate-box {margin-bottom: 20px; display: flex; gap:10px; align-items: center; flex-wrap: wrap;}
+        input {padding: 8px; width: 300px; font-size: 16px;}
+        button {padding: 8px 16px; cursor: pointer; border: none;}
+        .yellow-btn {
+            background-color: #ffc107;
+            color: #000;
+        }
+        .red-btn {
+            background-color: #f53f3f;
+            color: #fff;
+        }
+        table {width: 100%; border-collapse: collapse; margin-top: 20px;}
+        td,th {border:1px solid #ccc; padding:8px; text-align:center;}
+        .red-row td {
+            color: red;
+            font-weight: bold;
+        }
+        .sum-tip {margin-top:15px; font-size:16px; font-weight:bold;}
+    </style>
+</head>
+<body>
+    <div class="operate-box">
+        <input type="text" id="numInput" placeholder="请输入任意字符/文字/数字">
+        <button class="yellow-btn" onclick="saveData()">普通提交记录</button>
+        <button class="red-btn" onclick="saveDataTopRed()">置顶红色提交</button>
+        <button onclick="clearAll()">清空全部记录</button>
+    </div>
+
+    <table>
+        <thead>
+            <tr>
+                <th>录入内容</th>
+                <th>录入时间</th>
+            </tr>
+        </thead>
+        <tbody id="tableBody"></tbody>
+    </table>
+    <div class="sum-tip" id="sumShow">纯数字合计：0</div>
+
+    <script>
+        let recordList = JSON.parse(localStorage.getItem('numRecord')) || [];
+        const tableBody = document.getElementById('tableBody');
+        const sumShow = document.getElementById('sumShow');
+
+        function renderTable() {
+            tableBody.innerHTML = '';
+            let totalNum = 0;
+            recordList.forEach(item => {
+                const tr = document.createElement('tr');
+                if(item.isRed) tr.className = 'red-row';
+                tr.innerHTML = `<td>${item.content}</td><td>${item.time}</td>`;
+                tableBody.appendChild(tr);
+                if(!item.isRed && /^\d+$/.test(item.content)){
+                    totalNum += Number(item.content);
+                }
+            })
+            sumShow.innerText = `纯数字合计：${totalNum}`;
+        }
+
+        function saveData() {
+            const val = document.getElementById('numInput').value.trim();
+            if(val === '') {
+                alert('请输入内容');
+                return;
+            }
+            const timeStr = getNowTime();
+            recordList.push({
+                content: val,
+                time: timeStr,
+                isRed: false
+            });
+            saveLocal();
+            renderTable();
+            document.getElementById('numInput').value = '';
+        }
+
+        function saveDataTopRed() {
+            const val = document.getElementById('numInput').value.trim();
+            if(val === '') {
+                alert('请输入内容');
+                return;
+            }
+            const timeStr = getNowTime();
+            recordList.unshift({content: val, time: timeStr, isRed: true});
+            saveLocal();
+            renderTable();
+            document.getElementById('numInput').value = '';
+        }
+
+        function getNowTime() {
+            const now = new Date();
+            return now.getFullYear() + '-'
+                + String(now.getMonth()+1).padStart(2,'0') + '-'
+                + String(now.getDate()).padStart(2,'0') + ' '
+                + String(now.getHours()).padStart(2,'0') + ':'
+                + String(now.getMinutes()).padStart(2,'0') + ':'
+                + String(now.getSeconds()).padStart(2,'0');
+        }
+
+        function saveLocal() {
+            localStorage.setItem('numRecord', JSON.stringify(recordList));
+        }
+
+        function clearAll() {
+            if(confirm('确定要删除全部记录吗？此操作不可恢复')){
+                recordList = [];
+                localStorage.removeItem('numRecord');
+                renderTable();
+            }
+        }
+
+        window.onload = renderTable;
+    </script>
+</body>
+</html>
